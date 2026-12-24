@@ -38,3 +38,6 @@
 # QMake build
 Makefile
 .qmake.stash
+
+# CMake build
+build/

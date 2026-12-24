@@ -1,0 +1,12 @@
+# Closed development environment for InputRedirectionClient-Qt.
+# Recreate with:  conda env create -f environment.yml
+name: inputredir
+channels:
+  - conda-forge
+dependencies:
+  - ninja
+  - cmake
+  - pkg-config
+  - qt6-main
+  - cxx-compiler
+  - sdl2
