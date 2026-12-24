@@ -21,6 +21,15 @@ including:
 Analog triggers (L2/R2, LT/RT) are thresholded into digital ZL/ZR, and the
 sticks include a deadzone to avoid jitter.
 
+### Note on 3DS models
+
+The right stick is sent as the **C-stick** (C-pad), and the analog triggers
+(L2/R2) as **ZL/ZR**. The C-stick and ZL/ZR exist only on the **New 3DS**
+family (New 3DS / New 3DS XL / New 2DS XL); on an original 3DS, 3DS XL or 2DS
+there is no C-stick and no ZL/ZR, so those inputs have no effect there. The
+left stick is sent as the **circle pad**, which every 3DS has, so it works on
+all models.
+
 ## Building
 
 This project uses [conda-forge](https://conda-forge.org/) for a fully
