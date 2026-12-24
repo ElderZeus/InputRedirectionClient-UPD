@@ -10,15 +10,19 @@
 #include <QFormLayout>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QVBoxLayout>
 
 RemapConfig::RemapConfig(QWidget *parent, TouchScreen *ts)
     : QDialog(parent)
     , touchScreen(ts)
 {
-    setFixedSize(TOUCH_SCREEN_WIDTH, 700);
-    setWindowFlags(Qt::CustomizeWindowHint | Qt::WindowTitleHint);
-    setWindowTitle(tr("InputRedirectionClient-Qt - Button Config"));
+    // Resizable with a scrolling form (see below) so the buttons stay
+    // reachable on any screen size; the standard title bar provides the
+    // usual close button (the old restrictive flags removed it).
+    setMinimumSize(320, 320);
+    resize(420, 640);
+    setWindowTitle(tr(APP_NAME " - Button Config"));
 
     layout = new QVBoxLayout(this);
 
@@ -85,7 +89,18 @@ RemapConfig::RemapConfig(QWidget *parent, TouchScreen *ts)
     saveButton = new QPushButton(tr("&SAVE"), this);
     closeButton = new QPushButton(tr("&CANCEL"), this);
 
-    layout->addLayout(formLayout);
+    // The form lives in a scroll area so SAVE/CANCEL remain reachable on any
+    // screen size or DPI scaling; the buttons are pinned below it.
+    QScrollArea *scrollArea = new QScrollArea(this);
+    scrollArea->setWidgetResizable(true);
+    scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scrollArea->setFrameShape(QFrame::NoFrame);
+
+    QWidget *scrollContent = new QWidget;
+    scrollContent->setLayout(formLayout);
+    scrollArea->setWidget(scrollContent);
+
+    layout->addWidget(scrollArea, 1);
     layout->addWidget(saveButton);
     layout->addWidget(closeButton);
 

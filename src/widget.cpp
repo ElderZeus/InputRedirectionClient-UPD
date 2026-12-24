@@ -167,7 +167,7 @@ Widget::Widget(QWidget *parent)
 
     touchScreen = new TouchScreen(nullptr);
     remapConfig = new RemapConfig(nullptr, touchScreen);
-    setWindowTitle(tr("InputRedirectionClient-Qt"));
+    setWindowTitle(tr(APP_NAME));
 
     addrLineEdit->setText(settings.value("ipAddress", "").toString());
     invertYCheckbox->setChecked(settings.value("invertY", false).toBool());

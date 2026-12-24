@@ -6,6 +6,9 @@
 
 #include <cstdint>
 
+// Application name used in window titles; matches the repository name.
+#define APP_NAME "InputRedirectionClient-UPD"
+
 // Touch screen dimensions (matches the 3DS top screen).
 inline constexpr int TOUCH_SCREEN_WIDTH = 320;
 inline constexpr int TOUCH_SCREEN_HEIGHT = 240;

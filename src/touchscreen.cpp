@@ -14,8 +14,8 @@ TouchScreen::TouchScreen(QWidget *parent)
     : QDialog(parent)
 {
     setFixedSize(TOUCH_SCREEN_WIDTH, TOUCH_SCREEN_HEIGHT);
-    setWindowFlags(Qt::CustomizeWindowHint | Qt::WindowTitleHint);
-    setWindowTitle(tr("InputRedirectionClient-Qt - Touch screen"));
+    // Standard title bar (with close button); the restrictive flags removed it.
+    setWindowTitle(tr(APP_NAME " - Touch screen"));
 }
 
 void TouchScreen::mousePressEvent(QMouseEvent *ev)
