@@ -41,7 +41,7 @@ compiler all live inside the environment — nothing is installed system-wide).
    ```bat
    conda create -y -n inputredir -c conda-forge "qt6-main>=6.9" sdl2 cmake ninja cxx-compiler pkg-config
    conda activate inputredir
-   cmake -S . -B build -G Ninja
+   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
    cmake --build build
    ```
    The executable is `build\InputRedirectionClient.exe`.
@@ -55,7 +55,7 @@ compiler all live inside the environment — nothing is installed system-wide).
    ```sh
    conda create -y -n inputredir -c conda-forge "qt6-main>=6.9" sdl2 cmake ninja cxx-compiler pkg-config
    conda activate inputredir
-   cmake -S . -B build -G Ninja
+   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
    cmake --build build
    ```
    The executable is `build/InputRedirectionClient`.

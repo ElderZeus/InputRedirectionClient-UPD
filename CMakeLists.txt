@@ -6,6 +6,13 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 
+# Default to a release build for single-config generators (Ninja, Makefiles),
+# so a plain `cmake -S . -B build` yields an optimized binary linked against
+# the redistributable MSVC runtime (debug CRT DLLs are not redistributable).
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets Network)
 find_package(SDL2 REQUIRED)
 
