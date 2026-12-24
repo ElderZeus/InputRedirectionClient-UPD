@@ -1,4 +1,4 @@
-# InputRedirectionClient-Qt
+# InputRedirectionClient-UPD
 
 Input redirection client for the Nintendo 3DS, built with Qt 6 and SDL2.
 
@@ -39,16 +39,21 @@ compiler all live inside the environment — nothing is installed system-wide).
 
    **Windows**
    ```bat
-   conda create -y -n inputredir -c conda-forge qt6-main sdl2 cmake ninja cxx-compiler pkg-config
+   conda create -y -n inputredir -c conda-forge "qt6-main>=6.9" sdl2 cmake ninja cxx-compiler pkg-config
    conda activate inputredir
    cmake -S . -B build -G Ninja
    cmake --build build
    ```
    The executable is `build\InputRedirectionClient.exe`.
 
+   On Windows, start the program from the same activated terminal: the
+   Qt and SDL DLLs are resolved through `PATH`. Double-clicking the
+   `.exe` in Explorer will not work unless the required libraries are
+   deployed next to it (e.g., with `windeployqt`).
+
    **Linux**
    ```sh
-   conda create -y -n inputredir -c conda-forge qt6-main sdl2 cmake ninja cxx-compiler pkg-config
+   conda create -y -n inputredir -c conda-forge "qt6-main>=6.9" sdl2 cmake ninja cxx-compiler pkg-config
    conda activate inputredir
    cmake -S . -B build -G Ninja
    cmake --build build
@@ -60,6 +65,10 @@ compiler all live inside the environment — nothing is installed system-wide).
    ```sh
    conda env create -f environment.yml
    ```
+
+   The source requires **Qt 6.9 or newer** (it uses
+   `QCheckBox::checkStateChanged`), so the `qt6-main` package is pinned
+   accordingly.
 
 ## Usage
 

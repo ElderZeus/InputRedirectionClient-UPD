@@ -14,13 +14,14 @@ inline constexpr int TOUCH_SCREEN_HEIGHT = 240;
 //
 // Values 0..20 match SDL_GameControllerButton (see <SDL_gamecontroller.h>).
 // The analog triggers are exposed by SDL as axes rather than buttons, so they
-// get pseudo-IDs well above SDL_CONTROLLER_BUTTON_MAX to avoid any collision
-// with future SDL values.
+// get pseudo-IDs just above SDL_CONTROLLER_BUTTON_MAX. They must stay below
+// 64: button IDs are stored as bits of a uint64_t mask (see buttonMask()),
+// and shifting by the width or more is undefined behavior.
 namespace VirtualButton {
 
-constexpr int None = -1;          // "unmapped" (SDL_CONTROLLER_BUTTON_INVALID)
-constexpr int TriggerLeft = 100;  // analog L2/LT trigger
-constexpr int TriggerRight = 101; // analog R2/RT trigger
+constexpr int None = -1;         // "unmapped" (SDL_CONTROLLER_BUTTON_INVALID)
+constexpr int TriggerLeft = 22;  // analog L2/LT trigger
+constexpr int TriggerRight = 23; // analog R2/RT trigger
 
 } // namespace VirtualButton
 

@@ -7,6 +7,6 @@ dependencies:
   - ninja
   - cmake
   - pkg-config
-  - qt6-main
+  - qt6-main >=6.9  # QCheckBox::checkStateChanged() requires Qt 6.9+
   - cxx-compiler
   - sdl2

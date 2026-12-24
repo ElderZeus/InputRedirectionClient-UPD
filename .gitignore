@@ -41,3 +41,4 @@ Makefile
 
 # CMake build
 build/
+build-win/
