@@ -4,11 +4,11 @@
 
 #include <QWidget>
 #include <QApplication>
-#include <QDebug>
 #include <QGamepadManager>
-#include <QGamepad>
 #include <QtEndian>
 #include <QUdpSocket>
+#include <QHostAddress>
+#include <QHash>
 #include <QTimer>
 #include <QFormLayout>
 #include <QVBoxLayout>
@@ -32,14 +32,12 @@
 #define TOUCH_SCREEN_HEIGHT 240
 
 typedef uint32_t u32;
-typedef uint16_t u16;
-typedef uint8_t u8;
 
 double lx = 0.0, ly = 0.0;
 double rx = 0.0, ry = 0.0;
 QGamepadManager::GamepadButtons buttons = 0;
 u32 interfaceButtons = 0;
-QString ipAddress;
+QHostAddress targetAddress;
 int yAxisMultiplier = 1;
 bool abInverse = false;
 bool xyInverse = false;
@@ -95,20 +93,40 @@ QGamepadManager::GamepadButton irButtons[] = {
     variantToButton(settings.value("ButtonZL", QGamepadManager::ButtonL2)),
 };
 
-/*QGamepadManager::GamepadButton speButtons[] = {
-    QGamepadManager::ButtonL3,
-    QGamepadManager::ButtonR3,
-    QGamepadManager::ButtonGuide,
-};*/
+static inline QGamepadManager::GamepadButtons buttonMask(QGamepadManager::GamepadButton button)
+{
+    if(button == QGamepadManager::ButtonInvalid)
+        return QGamepadManager::GamepadButtons();
+
+    return QGamepadManager::GamepadButtons(1 << button);
+}
+
+/* Buttons pressed per connected controller. The global `buttons` mask is
+ * the union of all devices, so releasing a button on one controller does
+ * not clear it while another controller still holds it. */
+static QHash<int, QGamepadManager::GamepadButtons> deviceButtons;
+
+static void recomputeButtons(void)
+{
+    QGamepadManager::GamepadButtons total = 0;
+
+    for(QGamepadManager::GamepadButtons pressed : deviceButtons)
+        total |= pressed;
+
+    buttons = total;
+}
 
 void sendFrame(void)
 {
+    if(targetAddress.isNull())
+        return;
+
     u32 hidPad = 0xfff;
     if(!abInverse)
     {
         for(u32 i = 0; i < 2; i++)
         {
-            if(buttons & (1 << hidButtonsAB[i]))
+            if(buttons & buttonMask(hidButtonsAB[i]))
                 hidPad &= ~(1 << i);
         }
     }
@@ -116,14 +134,14 @@ void sendFrame(void)
     {
         for(u32 i = 0; i < 2; i++)
         {
-            if(buttons & (1 << hidButtonsAB[1-i]))
+            if(buttons & buttonMask(hidButtonsAB[1-i]))
                 hidPad &= ~(1 << i);
         }
     }
 
     for(u32 i = 2; i < 10; i++)
     {
-        if(buttons & (1 << hidButtonsMiddle[i-2]))
+        if(buttons & buttonMask(hidButtonsMiddle[i-2]))
             hidPad &= ~(1 << i);
     }
 
@@ -131,7 +149,7 @@ void sendFrame(void)
     {
         for(u32 i = 10; i < 12; i++)
         {
-            if(buttons & (1 << hidButtonsXY[i-10]))
+            if(buttons & buttonMask(hidButtonsXY[i-10]))
                 hidPad &= ~(1 << i);
         }
     }
@@ -139,7 +157,7 @@ void sendFrame(void)
     {
         for(u32 i = 10; i < 12; i++)
         {
-            if(buttons & (1 << hidButtonsXY[1-(i-10)]))
+            if(buttons & buttonMask(hidButtonsXY[1-(i-10)]))
                 hidPad &= ~(1 << i);
         }
     }
@@ -147,18 +165,9 @@ void sendFrame(void)
     u32 irButtonsState = 0;
     for(u32 i = 0; i < 2; i++)
     {
-            if(buttons & (1 << irButtons[i]))
+            if(buttons & buttonMask(irButtons[i]))
                 irButtonsState |= 1 << (i + 1);
     }
-
-    /*u32 specialButtonsState = 0;
-    for(u32 i = 0; i < 3; i++)
-    {
-
-        if(buttons & (1 << speButtons[i]))
-            specialButtonsState |= 1 << i;
-    }
-    specialButtonsState |= interfaceButtons;*/
 
     u32 touchScreenState = 0x2000000;
     u32 circlePadState = 0x7ff7ff;
@@ -198,7 +207,9 @@ void sendFrame(void)
     qToLittleEndian(circlePadState, (uchar *)ba.data() + 8);
     qToLittleEndian(cppState, (uchar *)ba.data() + 12);
     qToLittleEndian(interfaceButtons, (uchar *)ba.data() + 16);
-    QUdpSocket().writeDatagram(ba, QHostAddress(ipAddress), 4950);
+
+    static QUdpSocket socket;
+    socket.writeDatagram(ba, targetAddress, 4950);
 }
 
 struct GamepadMonitor : public QObject {
@@ -208,9 +219,9 @@ struct GamepadMonitor : public QObject {
         connect(QGamepadManager::instance(), &QGamepadManager::gamepadButtonPressEvent, this,
             [](int deviceId, QGamepadManager::GamepadButton button, double value)
         {
-            (void)deviceId;
             (void)value;
-            buttons |= QGamepadManager::GamepadButtons(1 << button);
+            deviceButtons[deviceId] |= buttonMask(button);
+            recomputeButtons();
 
             if (button == homeButton)
             {
@@ -243,8 +254,8 @@ struct GamepadMonitor : public QObject {
         connect(QGamepadManager::instance(), &QGamepadManager::gamepadButtonReleaseEvent, this,
             [](int deviceId, QGamepadManager::GamepadButton button)
         {
-            (void)deviceId;
-            buttons &= QGamepadManager::GamepadButtons(~(1 << button));
+            deviceButtons[deviceId] &= ~buttonMask(button);
+            recomputeButtons();
 
             if (button == homeButton)
             {
@@ -288,6 +299,14 @@ struct GamepadMonitor : public QObject {
                     break;
                 default: break;
             }
+            sendFrame();
+        });
+
+        connect(QGamepadManager::instance(), &QGamepadManager::gamepadDisconnected, this,
+            [](int deviceId)
+        {
+            deviceButtons.remove(deviceId);
+            recomputeButtons();
             sendFrame();
         });
     }
@@ -355,6 +374,9 @@ struct TouchScreen : public QDialog {
     }
 };
 
+/* Resends the current input state periodically. Input events already trigger
+ * an immediate send; this timer acts as a keepalive in case a UDP datagram
+ * is lost or the 3DS side misses an update. */
 struct FrameTimer : public QTimer {
     FrameTimer(QObject *parent = nullptr) : QTimer(parent)
     {
@@ -400,6 +422,8 @@ private:
         comboBox->addItem("None", QGamepadManager::ButtonInvalid);
 
         int index = comboBox->findData(button);
+        if(index < 0)
+            index = comboBox->findData(QGamepadManager::ButtonInvalid);
         comboBox->setCurrentIndex(index);
 
         return comboBox;
@@ -477,11 +501,11 @@ public:
         formLayout->addRow(tr("ZL Button"), comboBoxZL);
         formLayout->addRow(tr("ZR Button"), comboBoxZR);
         formLayout->addRow(tr("Touch Button 1"), comboBoxTouch1);
-        formLayout->addRow(tr("Touch Button X"), touchButton1XEdit);
-        formLayout->addRow(tr("Touch Button Y"), touchButton1YEdit);
+        formLayout->addRow(tr("Touch Button 1 X"), touchButton1XEdit);
+        formLayout->addRow(tr("Touch Button 1 Y"), touchButton1YEdit);
         formLayout->addRow(tr("Touch Button 2"), comboBoxTouch2);
-        formLayout->addRow(tr("Touch Button X"), touchButton2XEdit);
-        formLayout->addRow(tr("Touch Button Y"), touchButton2YEdit);
+        formLayout->addRow(tr("Touch Button 2 X"), touchButton2XEdit);
+        formLayout->addRow(tr("Touch Button 2 Y"), touchButton2YEdit);
 
         saveButton = new QPushButton(tr("&SAVE"), this);
         closeButton = new QPushButton(tr("&CANCEL"), this);
@@ -635,9 +659,21 @@ public:
         layout->addWidget(remapConfigButton);
 
         connect(addrLineEdit, &QLineEdit::textChanged, this,
-                [](const QString &text)
+                [this](const QString &text)
         {
-            ipAddress = text;
+            QHostAddress address;
+
+            if(address.fromString(text))
+            {
+                targetAddress = address;
+                addrLineEdit->setStyleSheet(QString());
+            }
+            else
+            {
+                targetAddress = QHostAddress();
+                addrLineEdit->setStyleSheet(QStringLiteral("QLineEdit { border: 1px solid red; }"));
+            }
+
             settings.setValue("ipAddress", text);
         });
 
@@ -784,7 +820,6 @@ int main(int argc, char *argv[])
     Widget w;
     GamepadMonitor m(&w);
     FrameTimer t(&w);
-    TouchScreen ts;
     t.start(50);
     w.show();
 

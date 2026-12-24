@@ -1,0 +1,3 @@
+# Normalize line endings: store LF in the repository, so CRLF working-tree
+# copies (Windows) don't show up as phantom modifications.
+* text=auto eol=lf
